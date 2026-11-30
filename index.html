@@ -1149,7 +1149,8 @@ function comAB(rows){
     '<button class="btn primary" data-exp="ab">Baixar relatório (Excel)</button></div>'+
     '<div class="ckpis">'+
     '<div class="ckpi"><div class="v">'+d.comum.length+'</div><div class="l">Exames em comum</div></div>'+
-    '<div class="ckpi"><div class="v">'+d.aMais+' <small>× '+d.bMais+'</small></div><div class="l">'+comEsc(A)+' paga mais × '+comEsc(B)+' paga mais'+(d.iguais?' · '+d.iguais+' iguais':'')+'</div></div>'+
+    (()=>{ const aF = d.aMais>=d.bMais; const n1=aF?d.aMais:d.bMais, n2=aF?d.bMais:d.aMais, p1=aF?A:B, p2=aF?B:A;
+      return '<div class="ckpi"><div class="v">'+n1+' <small>× '+n2+'</small></div><div class="l">'+comEsc(p1)+' paga mais × '+comEsc(p2)+' paga mais'+(d.iguais?' · '+d.iguais+' iguais':'')+'</div></div>'; })()+
     '<div class="ckpi"><div class="v" style="font-size:20px">'+fx(d.mA)+'</div><div class="l">Remuneração média · '+comEsc(A)+'</div><div class="legend" style="margin-top:6px">'+stc(d.cA)+'</div></div>'+
     '<div class="ckpi"><div class="v" style="font-size:20px">'+fx(d.mB)+'</div><div class="l">Remuneração média · '+comEsc(B)+'</div><div class="legend" style="margin-top:6px">'+stc(d.cB)+'</div></div>'+
     '<div class="ckpi"><div class="v">'+d.soA+' <small>/ '+d.soB+'</small></div><div class="l">Só '+comEsc(A)+' paga / só '+comEsc(B)+' paga (oportunidades de inclusão)</div></div></div>'+
