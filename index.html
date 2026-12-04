@@ -249,6 +249,33 @@ table.ct .pos{color:#0b7a0b;font-weight:700}
 .brand .logo[style*=none]+.logo-ona{border-left:0;padding-left:0}
 .brand .logo-ona{flex:none;height:52px;width:auto;display:block;padding-left:13px;border-left:1px solid var(--line)}
 @media(max-width:640px){.brand .logo-ona{height:40px;padding-left:10px}}
+
+/* ===== Accordion padrão (mesmo da ficha Faturamento – Central de Guias) ===== */
+.fat-comp details{border:1px solid var(--line);border-radius:12px;margin:8px 0;overflow:hidden}
+.fat-comp summary{cursor:pointer;padding:11px 14px;font-weight:700;font-size:13.5px;background:var(--green-soft);color:var(--green-dark)}
+.fat-tg{display:flex;gap:8px;justify-content:flex-end;padding:12px 22px 0}
+.fat-tg button{appearance:none;font:inherit;font-size:12px;font-weight:600;color:var(--green-dark);background:var(--white);border:1px solid var(--line);border-radius:20px;padding:6px 12px;min-height:32px;cursor:pointer}
+.fat-tg button:hover{border-color:var(--green)}
+.fat-tg button:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.fat-tg+.fat-comp{padding-top:8px}
+/* específico das fichas de Operadoras e Clínicas */
+.acc-body{padding:4px 22px 16px}
+.acc-body .fat-tg{padding:12px 0 0}
+.acc-body summary:focus-visible{outline:3px solid var(--green);outline-offset:-3px}
+.acc-body .acc-tag{float:right;font-size:11px;font-weight:600;font-style:italic;color:#9aa59f;background:var(--white);border:1px solid var(--line);border-radius:20px;padding:1px 8px}
+.acc-v{padding:10px 14px 12px 34px;font-size:14px;line-height:1.55;color:var(--text);white-space:pre-line;word-break:break-word}
+.acc-v.empty{color:#b3bcb6;font-style:italic;font-weight:500}
+.acc-v a{font-weight:600;word-break:break-all}
+mark.ux-hl{background:#ffe8a3;color:inherit;border-radius:3px;padding:0 1px}
+.acc-body details.ux-hit{border-color:#e0a43a}
+.ux-sbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-size:13.5px}
+.ux-sbar b{color:var(--green-dark)}
+.ux-sbar .ux-sp{flex:1}
+.ux-sbar button{appearance:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--green-dark);background:var(--white);border:1px solid var(--line);border-radius:20px;padding:6px 12px;min-height:32px;cursor:pointer}
+.ux-sbar button:hover{border-color:var(--green)}
+.ux-sbar.none{border-color:#e0a43a;background:#fffaf0}
+.ux-hide{display:none!important}
+@media print{.fat-tg,.ux-sbar{display:none}.acc-body details{break-inside:avoid}}
 </style>
 </head>
 <body>
@@ -719,7 +746,15 @@ function actionBtn(label,val,icon){
   return '<a class="btn primary" href="'+esc(clean(val))+'" target="_blank" rel="noopener">'+icon+label+'</a>';
 }
 function section(title,alt,icon,rules){
-  return '<div class="section fade"><div class="section-h'+(alt?' alt':'')+'"><div class="si">'+icon+'</div><h3>'+esc(title)+'</h3></div><div class="rules">'+rules.map(r=>ruleHTML(r[0],r[1])).join("")+'</div></div>';
+  /* Accordion padrão: cada campo vira um bloco recolhível; o 1º vem aberto, como na ficha de Faturamento */
+  const itens=rules.map((r,i)=>{
+    const vazio=isEmptyVal(r[1]);
+    return '<details class="fat-bl"'+(i===0&&!vazio?' open':'')+'><summary>'+esc(r[0])+(vazio?'<span class="acc-tag">a preencher</span>':'')+'</summary>'+
+           '<div class="acc-v'+(vazio?' empty':'')+'">'+(vazio?'A preencher':linkify(r[1]))+'</div></details>';
+  }).join("");
+  return '<div class="section fade ux-sec"><div class="section-h'+(alt?' alt':'')+'"><div class="si">'+icon+'</div><h3>'+esc(title)+'</h3></div>'+
+         '<div class="acc-body"><div class="fat-tg"><button type="button" data-tg="1">Abrir todos</button><button type="button" data-tg="0">Fechar todos</button></div>'+
+         '<div class="fat-comp">'+itens+'</div></div></div>';
 }
 
 function openDetail(o){
@@ -736,15 +771,12 @@ function openDetail(o){
     ["Regulação Psiquiátrica",o.remocaoPsiq],
     ["Urgência/Emergência Prazo de solicitação",o.prazoUrg],
     ["Medicação em PA",o.medicacaoPA],
-    ["Site da Operadora",o.site||o.logoLink],
-    ["Portal de Elegibilidade",o.portal],
     ["Contatos (e-mail)",o.contatos]
   ]);
   const secMat=section("Regra de Materiais",false,svgBox(),[
     ["Material de Consumo",o.materialConsumo],
     ["Itens não constantes na SIMPRO",o.itensSimpro],
-    ["OPME - Aquisição Hospital",o.opmeHospital],
-    ["OPME - Aquisição Operadora",o.opmeOperadora]
+    ["OPME",uxOpme(o)]
   ]);
   const secMed=section("Medicamentos, Dietas e Quimioterápicos",true,svgPill(),[
     ["Medicamentos de Uso Comum",o.medComum],
@@ -825,7 +857,61 @@ function svgUser(){return '<svg width="18" height="18" viewBox="0 0 24 24" fill=
 
 function goHome(){if(VIEW==="comercial")VIEW="operadoras";show("home");renderGrid();window.scrollTo({top:0,behavior:"smooth"});}
 
-el("q").addEventListener("input",()=>{ if(VIEW==="comercial")return; if(!el("detail").classList.contains("hidden"))goHome(); renderGrid(); });
+el("q").addEventListener("input",()=>{ if(VIEW==="comercial")return; if(!el("detail").classList.contains("hidden")){ uxBuscar(el("q").value); return; } renderGrid(); });
+
+/* ===== Busca contextual + accordion das fichas (Operadoras e Clínicas) ===== */
+/* OPME: um campo só; mostra apenas a(s) via(s) preenchida(s) na planilha */
+function uxOpme(o){ const v=[]; if(!isEmptyVal(o.opmeHospital)) v.push("Via hospital: "+clean(o.opmeHospital)); if(!isEmptyVal(o.opmeOperadora)) v.push("Via operadora: "+clean(o.opmeOperadora)); return v.join("\n"); }
+const UX={homeQ:"", ph:"", aberto:null};
+const uxNorm=s=>String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+function uxPlaceholder(dentro){ const q=el("q"); if(!UX.ph) UX.ph=q.getAttribute("placeholder")||"";
+  q.setAttribute("placeholder", dentro ? "Pesquisar nesta ficha (ex.: OPME, glosa, prazo)" : UX.ph);
+  q.setAttribute("aria-label", dentro ? "Pesquisar nesta ficha" : "Pesquisar na lista"); }
+function uxBind(){
+  const d=el("detail");
+  d.querySelectorAll(".ux-sec [data-tg]").forEach(b=>b.onclick=()=>{ b.closest(".ux-sec").querySelectorAll("details").forEach(x=>x.open=b.getAttribute("data-tg")==="1"); });
+  UX.aberto=[...d.querySelectorAll(".ux-sec details")].map(x=>x.open);   // estado inicial, para restaurar ao limpar a busca
+  const bc=d.querySelector(".breadcrumb");
+  if(bc && !el("ux-sbar")){ const s=document.createElement("div"); s.id="ux-sbar"; s.className="ux-sbar ux-hide"; s.setAttribute("role","status"); s.setAttribute("aria-live","polite"); bc.after(s); }
+}
+function uxLimparMarcas(root){ root.querySelectorAll("mark.ux-hl").forEach(m=>{ const p=m.parentNode; p.replaceChild(document.createTextNode(m.textContent),m); p.normalize(); }); }
+function uxMarcar(root,termo){ // destaca o termo ignorando acentos e maiúsculas
+  const alvo=uxNorm(termo); if(!alvo) return 0; let n=0;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null), nos=[]; while(w.nextNode()) nos.push(w.currentNode);
+  nos.forEach(t=>{ const s=t.nodeValue; let mapa="", idx=[];
+    for(let i=0;i<s.length;i++){ let c=uxNorm(s[i]); if(c.length!==1) c=s[i].toLowerCase(); mapa+=c; idx.push(i); }
+    let k=mapa.indexOf(alvo); if(k<0) return;
+    const frag=document.createDocumentFragment(); let ult=0;
+    while(k>=0){ frag.appendChild(document.createTextNode(s.slice(ult,k)));
+      const m=document.createElement("mark"); m.className="ux-hl"; m.textContent=s.slice(k,k+alvo.length); frag.appendChild(m); n++;
+      ult=k+alvo.length; k=mapa.indexOf(alvo,ult); }
+    frag.appendChild(document.createTextNode(s.slice(ult))); t.parentNode.replaceChild(frag,t); });
+  return n;
+}
+function uxBuscar(termo){
+  const d=el("detail"), secs=[...d.querySelectorAll(".ux-sec")], sb=el("ux-sbar"); if(!sb) return;
+  uxLimparMarcas(d); const t=termo.trim();
+  const todos=[...d.querySelectorAll(".ux-sec details")];
+  if(!t){ secs.forEach(s=>s.classList.remove("ux-hide")); todos.forEach((x,i)=>{ x.classList.remove("ux-hide","ux-hit"); x.open=!!(UX.aberto&&UX.aberto[i]); });
+    sb.className="ux-sbar ux-hide"; sb.innerHTML=""; return; }
+  let blocos=0, ocorr=0;
+  secs.forEach(s=>{ const tit=uxNorm(s.querySelector(".section-h h3").textContent).includes(uxNorm(t)); let vis=0;
+    s.querySelectorAll("details").forEach(x=>{ const ok=tit||uxNorm(x.textContent).includes(uxNorm(t));
+      x.classList.toggle("ux-hide",!ok); x.classList.toggle("ux-hit",ok); x.open=ok; if(ok){ vis++; blocos++; ocorr+=uxMarcar(x,t); } });
+    if(tit) uxMarcar(s.querySelector(".section-h h3"),t);
+    s.classList.toggle("ux-hide",vis===0); });
+  if(blocos){ sb.className="ux-sbar"; sb.innerHTML='<span><b>'+blocos+'</b> '+(blocos===1?'item':'itens')+' com “'+esc(t)+'” nesta ficha</span><span class="ux-sp"></span><button type="button" id="ux-clr">Limpar busca</button>'; }
+  else { sb.className="ux-sbar none"; sb.innerHTML='<span>Nada encontrado com “'+esc(t)+'” nesta ficha.</span><span class="ux-sp"></span><button type="button" id="ux-lista">Buscar na lista</button><button type="button" id="ux-clr">Limpar busca</button>'; }
+  const c=el("ux-clr"); if(c) c.onclick=()=>{ el("q").value=""; uxBuscar(""); el("q").focus(); };
+  const l=el("ux-lista"); if(l) l.onclick=()=>{ const q=el("q").value; UX.homeQ=q; goHome(); };
+}
+/* entrar na ficha: guarda a busca da lista e limpa o campo; voltar: devolve a busca da lista */
+const _uxOpenDetail=openDetail; openDetail=function(o){ UX.homeQ=el("q").value; el("q").value=""; uxPlaceholder(true); _uxOpenDetail(o); uxBind(); };
+const _uxOpenDetailClinica=openDetailClinica; openDetailClinica=function(o){ UX.homeQ=el("q").value; el("q").value=""; uxPlaceholder(true); _uxOpenDetailClinica(o); uxBind(); };
+const _uxGoHome=goHome; goHome=function(){ el("q").value=UX.homeQ||""; uxPlaceholder(false); _uxGoHome(); };
+const _uxSetView=setView; setView=function(v){ if(!el("detail").classList.contains("hidden")){ el("q").value=UX.homeQ||""; } uxPlaceholder(false); _uxSetView(v); };
+el("q").addEventListener("keydown",e=>{ if(e.key==="Escape" && !el("detail").classList.contains("hidden") && el("q").value){ el("q").value=""; uxBuscar(""); } });
+
 el("sort").addEventListener("change",renderGrid);
 document.querySelectorAll(".vtab").forEach(b=>b.addEventListener("click",()=>setView(b.getAttribute("data-view"))));
 
